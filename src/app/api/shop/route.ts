@@ -9,8 +9,8 @@ import { CREATURES, ITEM_BY_ID, SHOP_ITEMS, starsForXp } from "@/lib/game";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const body = await request.json().catch(() => null);
     const profile = await currentProfile(request, Number(body?.profileId));
     if (!profile) return denied();

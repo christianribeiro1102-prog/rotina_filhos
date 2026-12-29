@@ -10,8 +10,8 @@ import { isDayKey, isoDay, todayKey } from "@/lib/dates";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const body = await request.json().catch(() => null);
     const profile = await currentProfile(request, Number(body?.profileId));
     if (!profile) return denied();

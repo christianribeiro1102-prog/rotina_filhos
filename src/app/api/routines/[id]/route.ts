@@ -21,8 +21,8 @@ async function findRoutine(request: Request, context: Context) {
 }
 
 export async function PATCH(request: Request, context: Context) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const existing = await findRoutine(request, context);
     if (!existing) return denied();
     const body = await request.json().catch(() => null);
@@ -42,8 +42,8 @@ export async function PATCH(request: Request, context: Context) {
 }
 
 export async function DELETE(request: Request, context: Context) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const existing = await findRoutine(request, context);
     if (!existing) return denied();
     await db.update(routines).set({archived:true, active:false}).where(and(eq(routines.profileId, existing.profileId),

@@ -5,8 +5,8 @@ import { buildState } from "@/lib/state";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const params = new URL(request.url).searchParams;
     const profile = await currentProfile(request, params.has("profileId") ? Number(params.get("profileId")) : undefined);
     if (!profile) return denied();

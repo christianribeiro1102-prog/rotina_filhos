@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 
 // O link é reutilizável no próximo celular; a ativação nunca recria a rotina.
 export async function POST(request: NextRequest) {
-  await ensureSchema();
   try {
     if (request.headers.get("X-Rotina-Device") !== "1") return denied();
     const body = await request.json().catch(() => null);
@@ -15,6 +14,7 @@ export async function POST(request: NextRequest) {
     const resume = body.key === undefined;
     const key = resume ? request.cookies.get(RESUME_COOKIE)?.value : body.key;
     if (resume && !key) return reply({ key: null, state: null });
+    await ensureSchema();
     const profile = await profileForKey(key);
     if (!profile) return resume ? rememberDevice(request, null, null) : denied();
     const state = await buildState(profile.id, undefined, body.today);
@@ -26,7 +26,6 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  await ensureSchema();
   if (request.headers.get("X-Rotina-Device") !== "1") return denied();
   return rememberDevice(request, null, null);
 }

@@ -71,8 +71,8 @@ let done: Promise<void> | null = null;
 /** Executa uma única vez por processo; chamadas seguintes são instantâneas. */
 export function ensureSchema(): Promise<void> {
   if (!done) {
-    done = db
-      .execute(DDL)
+    done = Promise.resolve()
+      .then(() => db.execute(DDL))
       .then(() => undefined)
       .catch((error) => {
         done = null;

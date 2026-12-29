@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: Context) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const profile = await currentProfile(request, Number((await context.params).id));
     if (!profile) return denied();
     const body = await request.json().catch(() => null);
@@ -42,8 +42,8 @@ export async function PATCH(request: Request, context: Context) {
 }
 
 export async function DELETE(request: Request, context: Context) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const profile = await currentProfile(request, Number((await context.params).id));
     if (!profile) return denied();
     const body = await request.json().catch(() => null);

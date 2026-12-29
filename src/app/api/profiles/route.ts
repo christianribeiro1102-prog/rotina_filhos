@@ -9,16 +9,20 @@ import { currentProfile, denied, problem, rememberDevice, reply } from "@/lib/ac
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  await ensureSchema();
-  const profile = await currentProfile(request);
-  if (!profile) return denied();
-  const state = await buildState(profile.id);
-  return reply({ profiles: state?.profiles ?? [] });
+  try {
+    await ensureSchema();
+    const profile = await currentProfile(request);
+    if (!profile) return denied();
+    const state = await buildState(profile.id);
+    return reply({ profiles: state?.profiles ?? [] });
+  } catch {
+    return problem("Não foi possível conectar ao banco de dados.", 503);
+  }
 }
 
 export async function POST(request: Request) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const body = await request.json().catch(() => null);
     const name = typeof body?.name === "string" ? body.name.trim().slice(0, 22) : "";
     if (name.length < 2) return problem("Escreva um apelido com pelo menos 2 letras.");

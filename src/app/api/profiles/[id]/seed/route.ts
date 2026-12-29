@@ -9,8 +9,8 @@ import { seedDefaultRoutines } from "@/lib/seed";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, {params}: {params: Promise<{ id: string }>}) {
-  await ensureSchema();
   try {
+    await ensureSchema();
     const profile = await currentProfile(request, Number((await params).id));
     if (!profile) return denied();
     const body = await request.json().catch(() => null);
