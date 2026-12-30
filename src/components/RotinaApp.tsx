@@ -70,11 +70,13 @@ export default function RotinaApp({ activating = false }: { activating?: boolean
   useEffect(() => {
     function boot() {
       const hash = window.location.hash;
-      if (hash || window.location.pathname === "/ativar") {
-        const key = parseActivation(hash);
+      const query = new URLSearchParams(window.location.search);
+      const legacy = query.get("codigo") ?? query.get("code");
+      if (hash || legacy || window.location.pathname === "/ativar") {
+        const key = parseActivation(hash || legacy || "");
         if (key) { void open(key); return; }
         setScreen("link"); setBusy(false);
-        if (hash) setError("O link está incompleto. Cole o link inteiro para continuar.");
+        if (hash || legacy) setError("O link está incompleto. Cole o link inteiro para continuar.");
         return;
       }
       void open(activeKey() ?? undefined, "resume");

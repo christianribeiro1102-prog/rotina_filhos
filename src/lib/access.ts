@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
-import { isKey, KEY_HEADER } from "./activation";
+import { isKey, normalizeLegacyCode, KEY_HEADER } from "./activation";
 import type { StateDto } from "./types";
 
 export const RESUME_COOKIE = "rd_device_v1";
@@ -14,6 +14,24 @@ export async function profileForKey(key: unknown) {
     paletteId: profiles.paletteId, activationKey: profiles.activationKey,
   }).from(profiles).where(eq(profiles.activationKey, key)).limit(1);
   return row || null;
+}
+
+/** Aceita a chave nova (UUID) ou o código curto do app anterior (ex.: IAN-AB12). */
+export async function resolveProfile(value: unknown) {
+  const direct = await profileForKey(value);
+  if (direct) return direct;
+  if (typeof value !== "string") return null;
+  const code = normalizeLegacyCode(value);
+  if (code.length < 4 || code.length > 16) return null;
+  try {
+    const [row] = await db.select({
+      id: profiles.id, name: profiles.name, creatureId: profiles.creatureId,
+      paletteId: profiles.paletteId, activationKey: profiles.activationKey,
+    }).from(profiles).where(sql`upper(regexp_replace(coalesce(${profiles.activationCode}, ''), '[^A-Za-z0-9]', '', 'g')) = ${code}`).limit(1);
+    return row || null;
+  } catch {
+    return null;
+  }
 }
 
 /** As operações sempre exigem a chave explícita deste perfil, não o cookie ambiente.

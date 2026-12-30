@@ -18,6 +18,8 @@ export const profiles = pgTable("profiles", {
   creatureId: text("creature_id").notNull().default("dino"),
   paletteId: text("palette_id").notNull().default("verde"),
   parentPin: text("parent_pin").notNull().default("1234"),
+  // Código curto do app anterior (ex.: IAN-AB12); permite reativar perfis antigos.
+  activationCode: text("activation_code"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [uniqueIndex("profiles_activation_key_idx").on(table.activationKey)]);
 
