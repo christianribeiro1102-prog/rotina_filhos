@@ -1,5 +1,5 @@
 import RotinaApp from "@/components/RotinaApp";
-import { ensureSchema } from "@/lib/migrate";
+import { ensureSchemaSafe } from "@/lib/migrate";
 
 // A página é sempre dinâmica: o build NUNCA acessa o banco de dados.
 // Assim a publicação não quebra mesmo se a DATABASE_URL estiver errada —
@@ -9,10 +9,8 @@ export const dynamic = "force-dynamic";
 // A página instalável é pública e estática. Nenhum perfil ou apelido vai no HTML.
 export default async function HomePage() {
   // Cria as tabelas automaticamente na primeira visita (não precisa de comandos).
-  // Se falhar (ex.: banco ainda não configurado), registramos e seguimos —
-  // as rotas de API repetem a criação e devolverão o erro detalhado.
-  await ensureSchema().catch((error: unknown) => {
-    console.error("[migrate] ainda não foi possível criar o esquema:", error);
-  });
+  // ensureSchemaSafe nunca lança: se o banco ainda não estiver configurado, a tela
+  // de boas-vindas abre normalmente e o diagnóstico aparece ao tentar criar o perfil.
+  await ensureSchemaSafe();
   return <RotinaApp />;
 }
