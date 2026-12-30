@@ -10,24 +10,36 @@ const globalForDb = globalThis as typeof globalThis & {
 
 let pool: Pool | null = null;
 
+// No Cloudflare Workers uma conexão não pode ser usada por duas requisições,
+// nem para esperar na fila: por isso há um pool por requisição.
+const onWorkers = /cloudflare-workers/i.test(String((globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent ?? ""));
+const requestPools = new WeakMap<object, Pool>();
+
+function workersPool(connectionString: string): Pool {
+  // Contexto da requisição atual, criado pelo adaptador da Cloudflare (OpenNext).
+  const context = (globalThis as unknown as Record<symbol, { ctx?: object } | undefined>)[Symbol.for("__cloudflare-context__")];
+  const key = context?.ctx;
+  const existing = key ? requestPools.get(key) : undefined;
+  if (existing) return existing;
+  const created = new Pool({ connectionString, max: 3, maxUses: 1, idleTimeoutMillis: 1 });
+  if (key) requestPools.set(key, created);
+  return created;
+}
+
 function getPool(): Pool {
-  if (pool) return pool;
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error(
-      "DATABASE_URL não configurada. Na Vercel: Project → Settings → Environment Variables → adicione DATABASE_URL.",
+      "DATABASE_URL não configurada. Adicione DATABASE_URL nas variáveis de ambiente/Secrets da hospedagem (Cloudflare Workers → Settings → Variables and Secrets, ou Vercel → Settings → Environment Variables).",
     );
   }
+  if (onWorkers) return workersPool(databaseUrl);
+  if (pool) return pool;
   if (globalForDb.__rotinaPool) {
     pool = globalForDb.__rotinaPool;
     return pool;
   }
-  // No Cloudflare Workers cada requisição tem seu próprio socket: reaproveitar a
-  // conexão entre requisições trava. Fora do Workers (Vercel, Node) o pool normal é mais rápido.
-  const onWorkers = /cloudflare-workers/i.test(String((globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent ?? ""));
-  pool = new Pool(onWorkers
-    ? { connectionString: databaseUrl, max: 3, maxUses: 1, idleTimeoutMillis: 1 }
-    : { connectionString: databaseUrl, max: 3, idleTimeoutMillis: 10_000 });
+  pool = new Pool({ connectionString: databaseUrl, max: 3, idleTimeoutMillis: 10_000 });
   if (process.env.NODE_ENV !== "production") {
     globalForDb.__rotinaPool = pool;
   }
