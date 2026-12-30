@@ -22,7 +22,12 @@ function getPool(): Pool {
     pool = globalForDb.__rotinaPool;
     return pool;
   }
-  pool = new Pool({ connectionString: databaseUrl, max: 3, idleTimeoutMillis: 10_000 });
+  // No Cloudflare Workers cada requisição tem seu próprio socket: reaproveitar a
+  // conexão entre requisições trava. Fora do Workers (Vercel, Node) o pool normal é mais rápido.
+  const onWorkers = /cloudflare-workers/i.test(String((globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent ?? ""));
+  pool = new Pool(onWorkers
+    ? { connectionString: databaseUrl, max: 3, maxUses: 1, idleTimeoutMillis: 1 }
+    : { connectionString: databaseUrl, max: 3, idleTimeoutMillis: 10_000 });
   if (process.env.NODE_ENV !== "production") {
     globalForDb.__rotinaPool = pool;
   }
