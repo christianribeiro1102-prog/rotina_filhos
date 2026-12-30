@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { ArrowRight, Check, CircleAlert, CloudCheck, Copy, Download, EllipsisVertical, Link2, LoaderCircle, LockKeyhole, MessageCircle, Share2, Share, Smartphone } from "lucide-react";
 import { activationLink, parseActivation } from "@/lib/activation";
 import { Portrait } from "./Brand";
+import { useLocalMode } from "@/lib/local-mode";
 import ServerCheck from "./ServerCheck";
 import type { Installer } from "./useInstall";
 
@@ -47,6 +48,7 @@ export function ActivationContent({ accessKey, name, creature, onEnter }: {
   const field = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const [hint, setHint] = useState("");
+  const local = useLocalMode();
   const nativeShare = typeof navigator !== "undefined" && !!navigator.share;
   const privatePreview = url && new URL(url).hostname.endsWith(".e2b.app");
   const text = "Sua aventura já pode começar! Abra a sua Rotina Divertida:";
@@ -94,6 +96,7 @@ export function ActivationContent({ accessKey, name, creature, onEnter }: {
         )}
       </div>
       {hint && <p className="manual-copy" role="status">{hint}</p>}
+      {local && <p className="manual-copy">Modo neste aparelho: este link abre o perfil só aqui, neste mesmo celular ou computador.</p>}
       {privatePreview && <p className="manual-copy">Esta prévia é privada. Para acessar de outro aparelho, publique o app e copie o link no endereço publicado.</p>}
       <p className="private-note"><LockKeyhole size={15}/> Guarde o link com a família. Ele dá acesso a este perfil.</p>
       {onEnter && <button type="button" className="action-primary" onClick={onEnter}>Abrir minha rotina <ArrowRight size={23} strokeWidth={3}/></button>}

@@ -1,13 +1,12 @@
 import type { CreatureLook } from "@/components/Creature";
 import { KEY_HEADER } from "./activation";
+import { ApiError } from "./api-error";
+import { isLocalMode, localRequest } from "./local-mode";
 import type { StateDto } from "./types";
 
-export class ApiError extends Error {
-  constructor(message: string, public status: number) {
-    super(message);
-  }
-}
+export { ApiError };
 
+/** Chamada HTTP normal (quando o banco de dados está configurado no servidor). */
 export async function api<T>(url: string, init: RequestInit = {}, key?: string): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
@@ -27,6 +26,15 @@ export async function api<T>(url: string, init: RequestInit = {}, key?: string):
   const value = await response.json().catch(() => null);
   if (!value || !response.ok) throw new ApiError(value?.error ?? "Não foi possível salvar. Tente de novo.", response.ok ? 503 : response.status);
   return value as T;
+}
+
+/**
+ * Ponto único de dados do app: usa o servidor (com banco) quando disponível e,
+ * se o servidor não tiver banco configurado, responde pelo modo local do aparelho.
+ */
+export async function send<T>(url: string, init: RequestInit = {}, key?: string): Promise<T> {
+  if (isLocalMode()) return localRequest<T>(url, init, key);
+  return api<T>(url, init, key);
 }
 
 export function lookFrom(state: StateDto | null, stageOverride?: number): CreatureLook {

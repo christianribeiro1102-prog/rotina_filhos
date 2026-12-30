@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "@/lib/client";
+import { ApiError, send } from "@/lib/client";
+import { detectBackend, migrateLocalToCloud, notifyLocalModeChange } from "@/lib/local-mode";
 import { activeKey, deviceProfiles, forget, remember, snapshot, type Session } from "@/lib/device";
 import { todayKey } from "@/lib/dates";
 import { parseActivation } from "@/lib/activation";
@@ -50,7 +51,7 @@ export default function RotinaApp({ activating = false }: { activating?: boolean
     setError("");
     if (source !== "resume" || key) setBusy(true);
     try {
-      const data = await api<Session>("/api/device", { method: "POST", body: JSON.stringify({ key, today: todayKey() }) });
+      const data = await send<Session>("/api/device", { method: "POST", body: JSON.stringify({ key, today: todayKey() }) });
       if (current !== operation.current) return;
       if (data?.key && data.state) enter(data, "play", source === "link");
     } catch (issue) {
@@ -68,6 +69,7 @@ export default function RotinaApp({ activating = false }: { activating?: boolean
   }, [enter]);
 
   useEffect(() => {
+    let alive = true;
     function boot() {
       const hash = window.location.hash;
       const query = new URLSearchParams(window.location.search);
@@ -81,17 +83,29 @@ export default function RotinaApp({ activating = false }: { activating?: boolean
       }
       void open(activeKey() ?? undefined, "resume");
     }
-    boot();
+    // Decide onde os dados serão salvos: banco no servidor (nuvem) ou neste aparelho.
+    async function start() {
+      const mode = await detectBackend();
+      if (!alive) return;
+      notifyLocalModeChange();
+      if (mode === "cloud") {
+        const migrated = await migrateLocalToCloud();
+        if (!alive) return;
+        if (migrated) { notifyLocalModeChange(); enter(migrated, "play"); return; }
+      }
+      boot();
+    }
+    void start();
     window.addEventListener("hashchange", boot);
-    return () => window.removeEventListener("hashchange", boot);
-  }, [open]);
+    return () => { alive = false; window.removeEventListener("hashchange", boot); };
+  }, [open, enter]);
 
   async function create(name: string, creatureId: string) {
     if (busy) return;
     const current = ++operation.current;
     setBusy(true); setError("");
     try {
-      const data = await api<Session>("/api/profiles", { method: "POST", body: JSON.stringify({ name, creatureId, today: todayKey() }) });
+      const data = await send<Session>("/api/profiles", { method: "POST", body: JSON.stringify({ name, creatureId, today: todayKey() }) });
       if (current === operation.current) enter(data, "ready");
     } catch (issue) {
       if (current === operation.current) { setBusy(false); setError((issue as Error).message); }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocalMode } from "@/lib/local-mode";
 import { CircleAlert, CircleCheck, LoaderCircle, Stethoscope } from "lucide-react";
 
 interface Diagnosis {
@@ -13,6 +14,7 @@ interface Diagnosis {
 /** Mostra, sem termos técnicos, o que está impedindo o app de salvar. */
 export default function ServerCheck({ label = "Testar conexão do app" }: { label?: string }) {
   const [busy, setBusy] = useState(false);
+  const local = useLocalMode();
   const [data, setData] = useState<Diagnosis | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -28,6 +30,9 @@ export default function ServerCheck({ label = "Testar conexão do app" }: { labe
       setBusy(false);
     }
   }
+
+  // No modo local o app funciona sem banco: não há o que "verificar" aqui.
+  if (local) return null;
 
   return (
     <div className="server-check">

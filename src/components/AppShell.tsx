@@ -11,6 +11,7 @@ import { Confetti, Sheet, Toast } from "./ui";
 import { ActivationContent, InstallGuide } from "./Activation";
 import { Brand, Portrait } from "./Brand";
 import { useProgress } from "./useProgress";
+import { useLocalMode } from "@/lib/local-mode";
 import type { Installer } from "./useInstall";
 import { api } from "@/lib/client";
 import { deviceProfiles, type Session } from "@/lib/device";
@@ -66,6 +67,7 @@ export default function AppShell({session, linked, installer, switching, onStart
   const [banner, setBanner] = useState(linked);
   const [leaving, setLeaving] = useState(false);
   const { state, toggle, mutate, status, notify, toast, confetti, busy, changeWeek, goToday, refresh, hasPending } = useProgress(session, onExpired);
+  const local = useLocalMode();
   const { profile } = state;
   const { label, Icon: StatusIcon, text: statusDescription } = statuses[status];
 
@@ -139,6 +141,9 @@ export default function AppShell({session, linked, installer, switching, onStart
       {banner && !installer.standalone && <div className="installed-banner">
         <Smartphone size={24}/><span><b>Rotina ativada!</b> <button type="button" onClick={install}>Adicionar à tela inicial <ArrowRight size={16}/></button></span>
         <button type="button" onClick={() => setBanner(false)} aria-label="Fechar dica de instalação"><X size={18}/></button>
+      </div>}
+      {local && <div className="local-note" role="status">
+        <CloudOff size={18}/><span><b>Modo neste aparelho.</b> A rotina fica salva aqui mesmo, mesmo fechando o app. Para abrir em outros celulares é preciso configurar o banco de dados.</span>
       </div>}
       {(status === "unsaved" || status === "pending") && <button type="button" role="status" onClick={() => setPanel("status")} className="sync-warning">
         <StatusIcon size={18}/>{status === "unsaved" ? "Falta salvar. Tente sincronizar antes de fechar." : "Salvo no celular. Enviaremos quando a internet voltar."}

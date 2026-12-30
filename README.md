@@ -52,6 +52,16 @@ https://SEU-APP.vercel.app/ativar#<chave-da-criança>
 - **Android (Chrome):** abrir o link → ⋮ → **Adicionar à tela inicial**
 - **iPhone (Safari):** abrir o link → **Compartilhar** → **Adicionar à Tela de Início**
 
+
+## 🧩 Modo local (funciona mesmo sem banco de dados)
+
+Se o servidor não tiver a variável `DATABASE_URL` configurada, o app **não quebra**: ele detecta isso em `/api/diagnostico` e passa a salvar tudo **no próprio aparelho** (armazenamento local do navegador) — criar perfis, marcar tarefas, rotinas, XP, evolução do personagem e loja.
+
+- Aparece o aviso “Modo neste aparelho” na tela e no painel do link de ativação.
+- Os dados ficam naquele celular/navegador (não sincronizam entre aparelhos enquanto não houver banco).
+- Assim que a `DATABASE_URL` for configurada e o app reaberto, os perfis locais são **enviados automaticamente para a nuvem** (`POST /api/import`), preservando rotinas, pontos, histórico e itens comprados.
+- Para ver o estado do servidor: abra `/api/diagnostico` (mostra banco configurado? conectado? tabelas criadas? e o que fazer).
+
 ---
 
 ## 🚀 Como publicar (passo a passo com comandos)

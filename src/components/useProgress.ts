@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError } from "@/lib/client";
+import { ApiError, send } from "@/lib/client";
+import { isLocalMode } from "@/lib/local-mode";
 import { addDays, todayKey, weekStart } from "@/lib/dates";
 import { cacheState, localView, pendingChecks, persistChecks, type Check, type Session } from "@/lib/device";
 import type { RoutineDto, StateDto } from "@/lib/types";
@@ -63,7 +64,7 @@ export function useProgress(session: Session, expired: (key: string) => void) {
     const entry: Check = { id: `${Date.now()}-${Math.random()}`, routineId: task.id, completed, date };
     store([...pending.current, entry]);
     if (completed) setConfetti(v => v + 1);
-    if (!navigator.onLine || offline) {
+    if (!isLocalMode() && (!navigator.onLine || offline)) {
       if (navigator.onLine) setRevision(n => n + 1);
       notify({title:"Sem conexão", subtitle:"Vou sincronizar quando a internet voltar.", tone:"info"});
     }
@@ -80,7 +81,7 @@ export function useProgress(session: Session, expired: (key: string) => void) {
 
   useEffect(() => {
     function visible() { if (document.visibilityState === "visible") refresh(); }
-    function lost() { setOffline(true); }
+    function lost() { if (!isLocalMode()) setOffline(true); }
     const timer = window.setInterval(visible, 30000);
     window.addEventListener("online", refresh);
     window.addEventListener("offline", lost);
@@ -102,13 +103,13 @@ export function useProgress(session: Session, expired: (key: string) => void) {
     if (writing) return;
     let active = true;
     async function sync() {
-      if (!navigator.onLine) { setOffline(true); return; }
+      if (!isLocalMode() && !navigator.onLine) { setOffline(true); return; }
       try {
         const result = first
-          ? await api<StateResult>("/api/checkins", {
+          ? await send<StateResult>("/api/checkins", {
               method: "POST", body: JSON.stringify({ ...first, viewDate, today: todayKey(), profileId }),
             }, key)
-          : await api<StateResult>(`/api/state?profileId=${profileId}&date=${viewDate}&today=${todayKey()}`, {}, key);
+          : await send<StateResult>(`/api/state?profileId=${profileId}&date=${viewDate}&today=${todayKey()}`, {}, key);
         if (!active || lock.current) return;
         if (first && result.reward) {
           notify({title: `Tarefa salva! +${result.reward.xp} XP`, subtitle: `Você ganhou ${result.reward.stars} ${result.reward.stars === 1 ? "estrela" : "estrelas"}.`, emoji:result.reward.emoji});
@@ -139,14 +140,14 @@ export function useProgress(session: Session, expired: (key: string) => void) {
 
   const mutate = useCallback(async (url: string, method: "PATCH" | "POST" | "DELETE", payload: object = {}, success?: Notice) => {
     if (lock.current) return false;
-    if (!navigator.onLine) {
+    if (!isLocalMode() && !navigator.onLine) {
       notify({ title: "Sem conexão", subtitle: "Conecte-se para salvar essa mudança.", tone: "warn" });
       return false;
     }
     lock.current = true;
     setWriting(true);
     try {
-      const result = await api<StateResult>(url, { method, body: JSON.stringify({ ...payload, profileId, today: todayKey() }) }, key);
+      const result = await send<StateResult>(url, { method, body: JSON.stringify({ ...payload, profileId, today: todayKey() }) }, key);
       if (success) notify(success);
       confirm(result.state, true);
       return true;
