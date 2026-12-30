@@ -263,3 +263,23 @@
   .entry-save { font-size:11.5px; }
   .friends { gap:8px; }
 }
+
+/* Diagnóstico de servidor (ajuda a família a ver o que falta configurar) */
+.server-check { margin-top: 8px; }
+.server-check-trigger {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 0;
+  font-size: 13px; font-weight: 800; color: #6847d6; text-decoration: underline;
+  text-underline-offset: 3px; background: none; border: 0;
+}
+.server-check-panel {
+  margin-top: 8px; padding: 11px 13px; text-align: left; border-radius: 15px;
+  background: #f7f5ff; border: 1.5px solid #e2daf8; font-size: 13px; line-height: 1.45;
+  font-weight: 650; color: #55497a; overflow-wrap: anywhere;
+}
+.server-check-panel ul { margin: 6px 0; padding-left: 18px; list-style: disc; }
+.server-check-panel ol { margin-top: 6px; padding-left: 20px; list-style: decimal; }
+.server-check-panel li { margin-top: 3px; }
+.server-check-ok, .server-check-error { display: flex; align-items: flex-start; gap: 6px; }
+.server-check-ok { color: #127a5e; }
+.server-check-error { margin-top: 6px; color: #bb3253; }
+.entry-error span { overflow-wrap: anywhere; }

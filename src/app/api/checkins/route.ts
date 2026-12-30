@@ -1,17 +1,19 @@
-import { ensureSchema } from "@/lib/migrate";
+import { serverFail } from "@/lib/server-errors";
+import { ensureSchemaSafe } from "@/lib/migrate";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { profiles, routineLogs, routines } from "@/db/schema";
+import { routineLogs, routines } from "@/db/schema";
 import { currentProfile, denied, problem, reply } from "@/lib/access";
 import { buildState, syncGoalRewards } from "@/lib/state";
 import { starsForXp } from "@/lib/game";
 import { isDayKey, isoDay, todayKey } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  await ensureSchemaSafe();
   try {
-    await ensureSchema();
     const body = await request.json().catch(() => null);
     const profile = await currentProfile(request, Number(body?.profileId));
     if (!profile) return denied();
@@ -23,25 +25,26 @@ export async function POST(request: Request) {
     const date = body.date ?? today;
     if (!isDayKey(date) || date > today) return problem("Esse dia ainda não chegou.");
 
-    // A operação expressa o estado desejado, não uma inversão. Se o celular enviar
-    // de novo um check interrompido, a chave única e a transação impedem XP duplo.
-    const result = await db.transaction(async tx => {
-      await tx.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, profileId)).for("update");
-      const [routine] = await tx.select().from(routines).where(and(
-        eq(routines.id, routineId), eq(routines.profileId, profileId), eq(routines.kind, "task"), eq(routines.archived, false),
-      ));
-      if (!routine || !routine.active || !routine.days.split(",").includes(String(isoDay(date)))) return null;
-      const changed = completed
-        ? await tx.insert(routineLogs).values({ profileId, routineId, logDate: date, xpAwarded: routine.xp, kind: "task" })
-          .onConflictDoNothing().returning({ id: routineLogs.id })
-        : await tx.delete(routineLogs).where(and(eq(routineLogs.profileId, profileId), eq(routineLogs.routineId, routineId),
-          eq(routineLogs.logDate, date), eq(routineLogs.kind, "task"))).returning({ id: routineLogs.id });
-      if (changed.length) await syncGoalRewards(tx, profileId, date);
-      return { reward: completed && changed.length ? { xp: routine.xp, stars: starsForXp(routine.xp), emoji: routine.emoji } : null };
-    });
-    if (!result) return problem("A tarefa mudou em outro aparelho. Atualize a rotina.", 409);
-    return reply({ ...result, state: await buildState(profileId, body.viewDate ?? date, today) });
-  } catch {
-    return problem("A tarefa ainda não foi sincronizada.", 503);
+    // A operação expressa o estado desejado, não uma inversão. O índice único
+    // (perfil + tarefa + dia) impede XP duplicado mesmo com reenvio ou toque duplo.
+    const [routine] = await db.select().from(routines).where(and(
+      eq(routines.id, routineId), eq(routines.profileId, profileId), eq(routines.kind, "task"), eq(routines.archived, false),
+    ));
+    if (!routine || !routine.active || !routine.days.split(",").includes(String(isoDay(date)))) {
+      return problem("A tarefa mudou em outro aparelho. Atualize a rotina.", 409);
+    }
+    const changed = completed
+      ? await db.insert(routineLogs).values({ profileId, routineId, logDate: date, xpAwarded: routine.xp, kind: "task" })
+        .onConflictDoNothing().returning({ id: routineLogs.id })
+      : await db.delete(routineLogs).where(and(eq(routineLogs.profileId, profileId), eq(routineLogs.routineId, routineId),
+        eq(routineLogs.logDate, date), eq(routineLogs.kind, "task"))).returning({ id: routineLogs.id });
+
+    if (changed.length) await syncGoalRewards(db, profileId, date);
+    const reward = completed && changed.length
+      ? { xp: routine.xp, stars: starsForXp(routine.xp), emoji: routine.emoji }
+      : null;
+    return reply({ reward, state: await buildState(profileId, body.viewDate ?? date, today) });
+  } catch (error) {
+    return serverFail("checkins.POST", error, "A tarefa ainda não foi sincronizada.");
   }
 }

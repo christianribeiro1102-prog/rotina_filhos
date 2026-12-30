@@ -15,7 +15,7 @@ function getPool(): Pool {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error(
-      "DATABASE_URL não configurada. Adicione DATABASE_URL nas variáveis de ambiente/Secrets da hospedagem (Cloudflare Workers → Settings → Variables and Secrets, ou Vercel → Settings → Environment Variables).",
+      "DATABASE_URL não configurada. Na Vercel: Project → Settings → Environment Variables → adicione DATABASE_URL.",
     );
   }
   if (globalForDb.__rotinaPool) {

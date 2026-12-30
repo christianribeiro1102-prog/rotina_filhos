@@ -1,19 +1,13 @@
-# Dependências e build
 node_modules/
 .next/
 out/
 build/
-.vercel/
-coverage/
-
-# Variáveis de ambiente (mantém apenas o modelo .env.example)
 .env
-.env.*
-!.env.example
-
-# Logs e arquivos temporários / locais
+.env.local
+.env*.local
 *.tsbuildinfo
 .DS_Store
-*.log
 npm-debug.log*
+.DS_Store
 qa-*.png
+*.zip

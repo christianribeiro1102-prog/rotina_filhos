@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { ArrowRight, Check, CircleAlert, CloudCheck, Copy, Download, EllipsisVertical, Link2, LoaderCircle, LockKeyhole, MessageCircle, Share2, Share, Smartphone } from "lucide-react";
 import { activationLink, parseActivation } from "@/lib/activation";
 import { Portrait } from "./Brand";
+import ServerCheck from "./ServerCheck";
 import type { Installer } from "./useInstall";
 
 export function UseLinkForm({ onOpen, busy, error }: { onOpen: (key: string) => void; busy: boolean; error: string }) {
@@ -30,6 +31,7 @@ export function UseLinkForm({ onOpen, busy, error }: { onOpen: (key: string) => 
           placeholder="Cole aqui seu link ou código" autoCapitalize="none" spellCheck={false} autoComplete="off" disabled={busy}/>
       </div>
       {(invalid || error) && <p role="alert" className="entry-error"><CircleAlert size={17}/>{invalid ? "Confira se o link ou código está completo." : error}</p>}
+      {error && <ServerCheck label="Ver o que está faltando" />}
       <button disabled={busy} className="action-primary" type="submit">
         {busy ? <><LoaderCircle className="animate-spin"/> Ativando…</> : <>Abrir minha rotina <ArrowRight strokeWidth={3} size={23}/></>}
       </button>

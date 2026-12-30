@@ -69,10 +69,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS profile_items_unique ON profile_items (profile
 let done: Promise<void> | null = null;
 
 /** Executa uma única vez por processo; chamadas seguintes são instantâneas. */
+/** Versão que nunca lança: usada nas rotas para que uma falha de banco vire
+ * uma resposta JSON amigável (com a causa) em vez de erro genérico. */
+export async function ensureSchemaSafe(): Promise<void> {
+  try {
+    await ensureSchema();
+  } catch (error) {
+    console.error("[migrate] banco indisponível neste momento:", (error as Error)?.message ?? error);
+  }
+}
+
 export function ensureSchema(): Promise<void> {
   if (!done) {
-    done = Promise.resolve()
-      .then(() => db.execute(DDL))
+    done = db
+      .execute(DDL)
       .then(() => undefined)
       .catch((error) => {
         done = null;

@@ -8,6 +8,7 @@ import CreaturePicker from "./CreaturePicker";
 import { ActivationContent, InstallGuide, UseLinkForm } from "./Activation";
 import { Brand, Daydream, Rays } from "./Brand";
 import { Sheet } from "./ui";
+import ServerCheck from "./ServerCheck";
 import type { Installer } from "./useInstall";
 
 export type StartScreen = "new" | "link" | "ready";
@@ -85,7 +86,8 @@ export default function Onboarding({ mode, busy, error, onMode, onCreate, onEnte
                     <legend className="entry-label">Escolha seu personagem</legend>
                     <CreaturePicker value={creatureId} onChange={setCreatureId}/>
                   </fieldset>
-                  {error && <p className="entry-error" role="alert"><CircleAlert size={16}/>{error}</p>}
+                  {error && <div className="entry-error" role="alert"><CircleAlert size={16}/><span>{error}</span></div>}
+                  {error && <ServerCheck label="Ver o que está faltando" />}
                   <button type="submit" className="action-primary create-link" disabled={busy}>
                     {busy ? <><LoaderCircle className="animate-spin" size={23}/>Criando perfil…</> : <>Gerar link de ativação<ArrowRight size={24} strokeWidth={3}/></>}
                   </button>
